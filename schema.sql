@@ -1,198 +1,206 @@
-CREATE TABLE `Customer` (
-  `id` <type>,
-  `name` <type>,
-  PRIMARY KEY (`id`)
-);
+CREATE DATABASE food_delivery;
+USE food_delivery;
 
-CREATE TABLE `Cust_phone_num` (
-  `cust_id` <type>,
-  `phone_number` <type>,
-  PRIMARY KEY (`cust_id`, `phone_number`),
-  FOREIGN KEY (`cust_id`)
-      REFERENCES `Customer`(`id`)
-);
+-- -------------------- Customer --------------------
+CREATE TABLE Customer (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+) ENGINE=InnoDB;
 
-CREATE TABLE `Cust_address` (
-  `GPS_coordinates` <type>,
-  `label (work,home)` <type>,
-  `street` <type>,
-  `building` <type>,
-  `floor` <type>,
-  `cust_id` <type>,
-  PRIMARY KEY (`GPS_coordinates`, `cust_id`)
-);
+-- -------------------- Wallet --------------------
+CREATE TABLE Wallet_Ledger (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cust_id INT NOT NULL,
+    balance DECIMAL(10,2) DEFAULT 0,
+    FOREIGN KEY (cust_id) REFERENCES Customer(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Wallet Ledger` (
-  `id` <type>,
-  `cust_id` <type>,
-  `balance` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Payment --------------------
+CREATE TABLE Payment (
+    payment_id INT AUTO_INCREMENT PRIMARY KEY,
+    wallet_id INT,
+    credit DECIMAL(10,2) DEFAULT 0,
+    debit DECIMAL(10,2) DEFAULT 0,
+    payment_type VARCHAR(50),
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    order_id INT,
+    FOREIGN KEY (wallet_id) REFERENCES Wallet_Ledger(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Delivery_cap` (
-  `id` <type>,
-  `vehicle_details` <type>,
-  `current_status` <type>,
-  `Base_pay` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Restaurant --------------------
+CREATE TABLE Restaurant (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    image VARCHAR(255)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Delivery_bonus` (
-  `bonus` <type>,
-  `timestamp` <type>,
-  `cap_id` <type>,
-  PRIMARY KEY (`timestamp`, `cap_id`),
-  FOREIGN KEY (`timestamp`)
-      REFERENCES `Delivery_cap`(`vehicle_details`)
-);
+-- -------------------- Branch --------------------
+CREATE TABLE Branch (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    location VARCHAR(255),
+    restaurant_id INT,
+    FOREIGN KEY (restaurant_id) REFERENCES Restaurant(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Restaurant` (
-  `id` <type>,
-  `name` <type>,
-  `image` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Menu --------------------
+CREATE TABLE Menu (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    branch_id INT,
+    FOREIGN KEY (branch_id) REFERENCES Branch(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Branch` (
-  `id` <type>,
-  `Location` <type>,
-  `restaurant_id` <type>,
-  PRIMARY KEY (`id`),
-  FOREIGN KEY (`id`)
-      REFERENCES `Restaurant`(`id`)
-);
+-- -------------------- Category --------------------
+CREATE TABLE Category (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    menu_id INT,
+    FOREIGN KEY (menu_id) REFERENCES Menu(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Delivery_zone` (
-  `location` <type>,
-  `branch_id` <type>,
-  FOREIGN KEY (`location`)
-      REFERENCES `Branch`(`id`)
-);
+-- -------------------- Item --------------------
+CREATE TABLE Item (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    is_available BOOLEAN DEFAULT TRUE,
+    price DECIMAL(10,2),
+    category_id INT,
+    FOREIGN KEY (category_id) REFERENCES Category(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Operating_hours` (
-  `from` <type>,
-  `to` <type>,
-  `branch_id` <type>,
-  PRIMARY KEY (`from`, `to`)
-);
+-- -------------------- Modifiers --------------------
+CREATE TABLE Modifiers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    over_price DECIMAL(10,2)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Menu` (
-  `id` <type>,
-  `name` <type>,
-  `branch_id` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Item Modifier --------------------
+CREATE TABLE Item_Modifier (
+    item_id INT,
+    modifier_id INT,
+    PRIMARY KEY (item_id, modifier_id),
+    FOREIGN KEY (item_id) REFERENCES Item(id),
+    FOREIGN KEY (modifier_id) REFERENCES Modifiers(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Category` (
-  `id` <type>,
-  `name` <type>,
-  `menu_id` <type>,
-  PRIMARY KEY (`id`),
-  FOREIGN KEY (`id`)
-      REFERENCES `Menu`(`id`)
-);
+-- -------------------- Orders --------------------
+CREATE TABLE Orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cust_id INT,
+    is_donation BOOLEAN DEFAULT FALSE,
+    delivery_factor DECIMAL(5,2),
+    current_status VARCHAR(50),
+    address VARCHAR(255),
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    total_price DECIMAL(10,2),
+    delivery_fee DECIMAL(10,2),
+    promocode_id INT,
+    cap_id INT,
+    branch_id INT,
+    FOREIGN KEY (cust_id) REFERENCES Customer(id),
+    FOREIGN KEY (branch_id) REFERENCES Branch(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Item` (
-  `id` <type>,
-  `name` <type>,
-  `is_available` <type>,
-  `price` <type>,
-  PRIMARY KEY (`id`),
-  FOREIGN KEY (`id`)
-      REFERENCES `Category`(`id`)
-);
+-- -------------------- Order Item --------------------
+CREATE TABLE Order_Item (
+    order_id INT,
+    item_id INT,
+    quantity INT,
+    final_price DECIMAL(10,2),
+    modifier_id INT,
+    PRIMARY KEY (order_id, item_id),
+    FOREIGN KEY (order_id) REFERENCES Orders(id),
+    FOREIGN KEY (item_id) REFERENCES Item(id),
+    FOREIGN KEY (modifier_id) REFERENCES Modifiers(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Modifiers` (
-  `id` <type>,
-  `name` <type>,
-  `over_price` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Promocode --------------------
+CREATE TABLE Promocode (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(50),
+    is_expired BOOLEAN DEFAULT FALSE,
+    expiration_date DATE,
+    total_global_usage INT DEFAULT 0,
+    discount DECIMAL(5,2)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Item_rating` (
-  `rating` <type>,
-  `item_id` <type>,
-  `order_id` <type>
-);
+-- -------------------- Customer Promo Limit --------------------
+CREATE TABLE Cust_Promo_Limit (
+    cust_id INT,
+    promo_id INT,
+    usage_per_user INT DEFAULT 0,
+    PRIMARY KEY (cust_id, promo_id),
+    FOREIGN KEY (cust_id) REFERENCES Customer(id),
+    FOREIGN KEY (promo_id) REFERENCES Promocode(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Promocode` (
-  `id` <type>,
-  `code` <type>,
-  `is_expired` <type>,
-  `expiration_date` <type>,
-  `total_global_usage` <type>,
-  `discount` <type>,
-  PRIMARY KEY (`id`)
-);
+-- -------------------- Delivery Captain --------------------
+CREATE TABLE Delivery_Cap (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    vehicle_details VARCHAR(255),
+    current_status VARCHAR(50),
+    base_pay DECIMAL(10,2)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Order_item` (
-  `order_id` <type>,
-  `item_id` <type>,
-  `quantity` <type>,
-  `final_price` <type>,
-  `modifier_id` <type>,
-  PRIMARY KEY (`order_id`, `item_id`),
-  FOREIGN KEY (`order_id`)
-      REFERENCES `Modifiers`(`over_price`)
-);
+-- -------------------- Delivery Bonus --------------------
+CREATE TABLE Delivery_Bonus (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bonus DECIMAL(10,2),
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    cap_id INT,
+    FOREIGN KEY (cap_id) REFERENCES Delivery_Cap(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Payment` (
-  `payment_id` <type>,
-  `wallet_id` <type>,
-  `credit` <type>,
-  `debit` <type>,
-  `Payment_type` <type>,
-  `timestamp` <type>,
-  `order_id` <type>,
-  PRIMARY KEY (`payment_id`)
-);
+-- -------------------- Ratings --------------------
+CREATE TABLE Item_Rating (
+    rating INT CHECK (rating BETWEEN 1 AND 5),
+    item_id INT,
+    order_id INT,
+    FOREIGN KEY (item_id) REFERENCES Item(id),
+    FOREIGN KEY (order_id) REFERENCES Orders(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Order` (
-  `id` <type>,
-  `is_Donation` <type>,
-  `delivery_factor` <type>,
-  `current_status` <type>,
-  `address` <type>,
-  `timestamp` <type>,
-  `total_price` <type>,
-  `delivery_fee` <type>,
-  `promocode_id` <type>,
-  `Cap_id` <type>,
-  `branch_id` <type>,
-  PRIMARY KEY (`id`),
-  FOREIGN KEY (`current_status`)
-      REFERENCES `Item_rating`(`rating`),
-  FOREIGN KEY (`branch_id`)
-      REFERENCES `Promocode`(`expiration_date`),
-  FOREIGN KEY (`Cap_id`)
-      REFERENCES `Order_item`(`item_id`),
-  FOREIGN KEY (`branch_id`)
-      REFERENCES `Delivery_cap`(`vehicle_details`),
-  FOREIGN KEY (`Cap_id`)
-      REFERENCES `Customer`(`name`),
-  FOREIGN KEY (`delivery_fee`)
-      REFERENCES `Payment`(`order_id`)
-);
+CREATE TABLE General_Rating (
+    restaurant_rating INT CHECK (restaurant_rating BETWEEN 1 AND 5),
+    captain_rating INT CHECK (captain_rating BETWEEN 1 AND 5),
+    order_id INT,
+    FOREIGN KEY (order_id) REFERENCES Orders(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `General_rating` (
-  `restaurant_rating` <type>,
-  `captain_rating` <type>,
-  `order_id` <type>
-);
+-- -------------------- Customer Phone --------------------
+CREATE TABLE Cust_Phone_Num (
+    cust_id INT,
+    phone_number VARCHAR(20),
+    PRIMARY KEY (cust_id, phone_number),
+    FOREIGN KEY (cust_id) REFERENCES Customer(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `Item_modifier` (
-  `item_id` <type>,
-  `modifier_id` <type>,
-  PRIMARY KEY (`item_id`, `modifier_id`),
-  FOREIGN KEY (`item_id`)
-      REFERENCES `Item`(`id`)
-);
+-- -------------------- Customer Address --------------------
+CREATE TABLE Cust_Address (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    gps_coordinates VARCHAR(100),
+    label VARCHAR(100),
+    street VARCHAR(100),
+    building VARCHAR(50),
+    floor VARCHAR(50),
+    cust_id INT,
+    FOREIGN KEY (cust_id) REFERENCES Customer(id)
+) ENGINE=InnoDB;
 
-CREATE TABLE `cust_promo_limit` (
-  `cust_id` <type>,
-  `promo_id` <type>,
-  `usage_per_user` <type>,
-  PRIMARY KEY (`cust_id`, `promo_id`),
-  FOREIGN KEY (`promo_id`)
-      REFERENCES `Promocode`(`is_expired`)
-);
+-- -------------------- Delivery Zone --------------------
+CREATE TABLE Delivery_Zone (
+    location VARCHAR(255),
+    branch_id INT,
+    PRIMARY KEY (location, branch_id),
+    FOREIGN KEY (branch_id) REFERENCES Branch(id)
+) ENGINE=InnoDB;
+
+-- -------------------- Operating Hours --------------------
+CREATE TABLE Operating_Hours (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    open_time TIME,
+    close_time TIME,
+    branch_id INT,
+    FOREIGN KEY (branch_id) REFERENCES Branch(id)
+) ENGINE=InnoDB;
