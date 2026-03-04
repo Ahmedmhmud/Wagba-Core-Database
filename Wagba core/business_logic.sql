@@ -388,12 +388,3 @@ FROM Customer c
 LEFT JOIN Orders o ON o.cust_id = c.id
 GROUP BY c.id, c.name
 ORDER BY lifetime_spend_egp DESC;
-
-
-Purpose:
-return all items in specific brach with their categories 
-and all applicable modifiers
-for each with over price
-Result:
-a table has category name, all items in it and modifiers with
-aver price

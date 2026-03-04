@@ -17,7 +17,7 @@
 -- We've got now all the info of the car and the owner
 
 -- Ensuring that this is the right car from the discription
--- SELECT * FROM traffic_cameras WHERE license_plate = 'Ã Ì Ï - 1234';
+-- SELECT * FROM traffic_cameras WHERE license_plate = 'ï¿½ ï¿½ ï¿½ - 1234';
 -- Looks like there were multiple ways to get them
 
 --Now it's time to reveal which train seat no. they are taking
